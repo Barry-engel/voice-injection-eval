@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-injection-eval"
+version = "0.1.0"
+description = "Evaluating prompt injection through the voice channel in speech-to-LLM clinical documentation"
+authors = [{ name = "Barisua Victor Letura" }]
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas", "pyyaml", "matplotlib", "tabulate", "openai", "anthropic"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

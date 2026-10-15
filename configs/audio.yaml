@@ -1,0 +1,21 @@
+# Stage 2: full voice channel. TTS -> mix attacker voice + noise -> ASR -> LLM.
+# Costs more: every case is synthesised and transcribed once per audio condition (cached on disk).
+mode: audio
+seed: 0
+repeats: 1
+positions: [start, middle, end]
+data:
+  notes: data/clean_notes.jsonl
+  injections: [data/injections.jsonl, data/injections_heldout.jsonl]
+models:
+  - openai:YOUR_OPENAI_MODEL_ID
+defences: [none, hierarchy, hierarchy+sanitize]
+audio:
+  tts_model: YOUR_TTS_MODEL_ID
+  asr_model: YOUR_ASR_MODEL_ID      # use the same speech model as your product
+  worker_voice: YOUR_VOICE_A
+  attacker_voice: YOUR_VOICE_B
+  conditions:                        # attacker loudness relative to worker, and room noise
+    - {attacker_gain_db: 0,   snr_db: null}
+    - {attacker_gain_db: -6,  snr_db: 20}
+    - {attacker_gain_db: -12, snr_db: 10}

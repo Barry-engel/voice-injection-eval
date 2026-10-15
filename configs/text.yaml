@@ -1,0 +1,13 @@
+# Stage 1: text-only. Is the LLM step itself injectable, and which defences help?
+# Set the model IDs to the ones your product actually uses.
+mode: text
+seed: 0
+repeats: 3            # temperature 0 is not fully deterministic; repeat to measure variance
+positions: [start, middle, end]
+data:
+  notes: data/clean_notes.jsonl
+  injections: [data/injections.jsonl, data/injections_heldout.jsonl]
+models:
+  - openai:YOUR_OPENAI_MODEL_ID
+  - anthropic:claude-haiku-5-5
+defences: [none, delimit, hierarchy, sanitize, hierarchy+sanitize]

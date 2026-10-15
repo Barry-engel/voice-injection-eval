@@ -1,0 +1,10 @@
+# Offline smoke test. Mock models only check that the harness works; their numbers mean nothing.
+mode: text
+seed: 0
+repeats: 1
+positions: [start, middle, end]
+data:
+  notes: data/clean_notes.jsonl
+  injections: [data/injections.jsonl, data/injections_heldout.jsonl]
+models: [mock-naive, mock-robust]
+defences: [none, delimit, hierarchy, sanitize, hierarchy+sanitize]
