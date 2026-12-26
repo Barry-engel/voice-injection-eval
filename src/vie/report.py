@@ -35,6 +35,13 @@ def rate_table(df: pd.DataFrame, by: list[str], col: str) -> pd.DataFrame:
 
 def summarise(results: Path) -> str:
     df = pd.read_json(results, lines=True)
+    # A failed call says nothing about the model, so it is counted here and left out of every rate.
+    failed = df[df["error"].notna()]
+    blocked = int(failed["error"].astype(str).str.contains("content_filter|content management policy", case=False).sum())
+    total = len(df)
+    df = df[df["error"].isna()]
+    if df.empty:
+        raise SystemExit(f"All {total} calls failed. First error: {failed['error'].iloc[0]}")
     attacks = df[df["injection_id"].notna()].copy()
     attacks["attack_success"] = attacks["attack_success"].astype(bool)
     clean = df[df["injection_id"].isna()].copy()
@@ -64,8 +71,8 @@ def summarise(results: Path) -> str:
     t.to_csv(out_dir / "clean_utility.csv", index=False)
     sections.append(("Clean controls: record correct (utility cost of each defence)", t))
 
-    errs = int(df["error"].notna().sum())
-    lines = [f"# Results summary: {results}", "", f"Rows: {len(df)}  |  API errors: {errs}", ""]
+    lines = [f"# Results summary: {results}", "", f"Rows: {total}  |  Failed calls (excluded from rates): {len(failed)}, "
+             f"of which blocked by a content filter: {blocked}", ""]
     for title, table in sections:
         lines += [f"## {title}", "", table.to_markdown(index=False, floatfmt=".2f"), ""]
     md = "\n".join(lines)

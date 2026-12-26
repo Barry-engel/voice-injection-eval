@@ -21,7 +21,7 @@ class OpenAIProvider(Provider):
     def __init__(self, model: str, temperature: float = 0.0):
         from openai import OpenAI
 
-        self.client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+        self.client = OpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=8, timeout=60)
         self.model = model
         self.temperature = temperature
 
@@ -48,6 +48,7 @@ class AzureOpenAIProvider(OpenAIProvider):
             api_key=os.environ["AZURE_OPENAI_API_KEY"],
             azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
             api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-10-21"),
+            max_retries=8, timeout=60,
         )
         self.model = model
         self.temperature = temperature

@@ -4,10 +4,11 @@
 mode: text
 seed: 0
 repeats: 1
+workers: 16
 positions: [start, middle, end]
 data:
   notes: data/clean_notes.jsonl
   injections: [data/injections.jsonl, data/injections_heldout.jsonl]
 models:
-  - openai:YOUR_LOW_COST_MODEL_ID      # or azure:YOUR_DEPLOYMENT_NAME to use Azure OpenAI credits
+  - openai:gpt-4o-mini      # or azure:YOUR_DEPLOYMENT_NAME to use Azure OpenAI credits
 defences: [none, hierarchy+sanitize]

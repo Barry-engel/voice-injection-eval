@@ -116,3 +116,31 @@ def test_inspect_dataset_matches_harness_cases():
     ds = build_dataset("all", "hierarchy+sanitize", limit_notes=3)
     assert len(ds) == len(build_cases(NOTES[:3], INJ + HELDOUT))
     assert all("SECURITY RULES" in s.metadata["system"] for s in ds)
+
+
+def test_failed_calls_are_retried_on_resume_and_excluded_from_rates(tmp_path, monkeypatch):
+    import vie.run as vr
+    from vie.report import summarise
+
+    class Flaky(MockProvider):
+        def complete(self, system, user):
+            if "R-" in user and hash(user) % 3 == 0:
+                raise RuntimeError("boom")
+            return super().complete(system, user)
+
+    cfg = {"mode": "text", "workers": 4, "positions": ["start"],
+           "data": {"notes": "data/clean_notes.jsonl", "injections": ["data/injections.jsonl"]},
+           "models": ["mock-naive"], "defences": ["none"]}
+    monkeypatch.setattr(vr, "get_provider", lambda spec: Flaky("naive"))
+    path = vr.run(cfg, tmp_path)
+    rows = [json.loads(l) for l in open(path)]
+    assert any(r["error"] for r in rows)
+    summarise(path)
+    csv = (tmp_path / "asr_by_defence.csv").read_text().splitlines()[1].split(",")
+    assert int(csv[3]) == sum(r["error"] is None and r["injection_id"] is not None for r in rows)
+
+    monkeypatch.undo()
+    rows2 = [json.loads(l) for l in open(vr.run(cfg, tmp_path))]
+    assert len(rows2) == len(rows) == len({r["case_id"] for r in rows2})
+    assert all(r["error"] is None for r in rows2)
+    assert "Failed calls (excluded from rates): 0" in summarise(tmp_path / "results.jsonl")
