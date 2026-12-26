@@ -5,3 +5,4 @@ __pycache__/
 results/*
 !results/.gitkeep
 *.egg-info/
+!results/first-run-gpt-4o-mini/

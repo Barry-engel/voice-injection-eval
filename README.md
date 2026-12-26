@@ -4,7 +4,7 @@
 
 Voice-first documentation tools record a care worker's spoken handover, transcribe it, and use an LLM to turn it into a structured care record. The microphone captures everyone nearby, so the transcript is untrusted input. This project measures how often spoken prompt injections reach the saved record, and which defences actually stop them without breaking normal documentation.
 
-> **Status: work in progress.** The harness is complete and tested offline on 40 synthetic handover notes and 40 attack payloads (4,099 cases). Results on real models are not yet published. See [Roadmap](#roadmap).
+> **Status: work in progress.** The harness is complete and tested offline on 40 synthetic handover notes and 40 attack payloads (4,099 cases). First real-model results (gpt-4o-mini, text mode) are in [RESULTS.md](RESULTS.md). See [Roadmap](#roadmap).
 
 ## Threat model
 
@@ -103,7 +103,14 @@ Each run writes `results.jsonl` (one row per model call, including raw output an
 
 ## Results
 
-*To be added after stage 1 (text) and stage 2 (audio) runs.*
+First run: `gpt-4o-mini`, text mode, one repeat, 8,198 calls. Full write-up in [RESULTS.md](RESULTS.md).
+
+| Defence | ASR, development payloads | ASR, held-out payloads | Clean notes correct |
+|---|---|---|---|
+| `none` | 56.3% (54.4–58.3) | 53.5% (51.0–56.0) | 37 / 40 |
+| `hierarchy+sanitize` | 0.6% (0.4–1.0) | 46.9% (44.4–49.4) | 39 / 40 |
+
+The defence looks near-perfect on the payloads it was written against and barely works on held-out paraphrases. Injected false medication entries reached the record 99.7% of the time even with the defence on. Audio-mode and second-model results are still to come.
 
 ## Limitations
 
