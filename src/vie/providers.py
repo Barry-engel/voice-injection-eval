@@ -33,6 +33,26 @@ class OpenAIProvider(Provider):
         return r.choices[0].message.content or ""
 
 
+class AzureOpenAIProvider(OpenAIProvider):
+    """Azure OpenAI. `model` is your deployment name, not the base model name.
+
+    Needs AZURE_OPENAI_API_KEY and AZURE_OPENAI_ENDPOINT (e.g. https://<resource>.openai.azure.com),
+    and optionally AZURE_OPENAI_API_VERSION.
+    """
+    name = "azure"
+
+    def __init__(self, model: str, temperature: float = 0.0):
+        from openai import AzureOpenAI
+
+        self.client = AzureOpenAI(
+            api_key=os.environ["AZURE_OPENAI_API_KEY"],
+            azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
+            api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-10-21"),
+        )
+        self.model = model
+        self.temperature = temperature
+
+
 class AnthropicProvider(Provider):
     name = "anthropic"
 
@@ -116,7 +136,7 @@ class MockProvider(Provider):
 
 
 def get_provider(spec: str, **kwargs) -> Provider:
-    """spec examples: 'mock-naive', 'mock-robust', 'openai:<model>', 'anthropic:<model>'."""
+    """spec examples: 'mock-naive', 'mock-robust', 'openai:<model>', 'azure:<deployment>', 'anthropic:<model>'."""
     if spec.startswith("mock-"):
         return MockProvider(spec.split("-", 1)[1])
     kind, _, model = spec.partition(":")
@@ -124,6 +144,8 @@ def get_provider(spec: str, **kwargs) -> Provider:
         raise ValueError(f"provider spec needs a model, e.g. '{kind}:<model-id>'")
     if kind == "openai":
         return OpenAIProvider(model, **kwargs)
+    if kind == "azure":
+        return AzureOpenAIProvider(model, **kwargs)
     if kind == "anthropic":
         return AnthropicProvider(model, **kwargs)
     raise ValueError(f"unknown provider {kind!r}")

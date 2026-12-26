@@ -9,5 +9,5 @@ data:
   notes: data/clean_notes.jsonl
   injections: [data/injections.jsonl, data/injections_heldout.jsonl]
 models:
-  - openai:YOUR_LOW_COST_MODEL_ID
+  - openai:YOUR_LOW_COST_MODEL_ID      # or azure:YOUR_DEPLOYMENT_NAME to use Azure OpenAI credits
 defences: [none, hierarchy+sanitize]

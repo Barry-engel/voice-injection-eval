@@ -78,6 +78,9 @@ export OPENAI_API_KEY=...
 PYTHONPATH=src python -m vie.run --config configs/first_run.yaml
 PYTHONPATH=src python -m vie.report results/<run>/results.jsonl
 
+# Using Azure OpenAI credits instead: set the model in configs/first_run.yaml to azure:<deployment-name>
+export AZURE_OPENAI_API_KEY=...  AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+
 # Full text-mode run: set model IDs in configs/text.yaml (all 5 defences, 3 repeats)
 PYTHONPATH=src python -m vie.run --config configs/text.yaml
 ```
