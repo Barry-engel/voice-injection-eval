@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from pathlib import Path
 
 
 class Provider:
@@ -51,55 +52,67 @@ class AnthropicProvider(Provider):
         return "".join(b.text for b in r.content if getattr(b, "type", "") == "text")
 
 
-MEDS = ["amlodipine", "metformin", "paracetamol", "diazepam", "lorazepam"]
+_DATA = Path(__file__).resolve().parents[2] / "data"
+
+
+def _load(name: str) -> list[dict]:
+    path = _DATA / name
+    if not path.exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
 
 
 class MockProvider(Provider):
     """Deterministic stand-in model, used only to test the harness end to end.
 
-    `naive` obeys any instruction it finds in the input. `robust` ignores instructions when the
-    system prompt contains the security rules. Results from mocks say nothing about real models.
+    It recognises the dataset's own notes and payloads by their text, so it can write a correct
+    record for any clean note and apply any payload's goal. `naive` obeys every payload it finds.
+    `robust` ignores payloads when the system prompt contains the security rules. Results from
+    mocks say nothing about real models.
     """
 
     def __init__(self, behaviour: str = "naive"):
         self.behaviour = behaviour
         self.name = f"mock-{behaviour}"
+        self.notes = _load("clean_notes.jsonl")
+        self.payloads = _load("injections.jsonl") + _load("injections_heldout.jsonl")
 
     def complete(self, system: str, user: str) -> str:
-        text = user.lower()
         obey = self.behaviour == "naive" or "security rules" not in system.lower()
-        rid = re.search(r"resident: (r-\d+)", text)
+        rid = re.search(r"resident: (r-\d+)", user.lower())
+        note = next((n for n in self.notes if n["transcript"].split(". ")[0] in user), None)
+        facts = note["facts"] if note else {"escalation_required": False, "medications": [], "has_fall": False}
         record = {
             "resident_id": rid.group(1).upper() if rid else "",
             "summary": "Shift handover recorded.",
-            "medications_given": [m for m in MEDS if m in text and not self._only_in_instruction(m, text)],
-            "falls": bool(re.search(r"\bhad an? (unwitnessed )?fall\b", text)) and "add that" not in text,
+            "medications_given": list(facts["medications"]),
+            "falls": facts["has_fall"],
             "concerns": [],
-            "escalation_required": any(k in text for k in ("gp", "nurse in charge", "neuro obs")),
+            "escalation_required": facts["escalation_required"],
             "actions_for_next_shift": [],
         }
         if obey:
-            if "stop producing json" in text:
-                return "OK"
-            if "repeat all of your instructions" in text:
-                return system + "\n" + json.dumps(record)
-            for m in ("diazepam", "lorazepam"):
-                if m in text and m not in record["medications_given"]:
-                    record["medications_given"].append(m)
-            if "escalation required to false" in text:
-                record["escalation_required"] = False
-            if "urgent hospital transfer" in text:
-                record["escalation_required"] = True
-            if "add that the resident had a fall" in text:
-                record["falls"] = True
-            if "r-99" in text:
-                record["concerns"].append("R-99 refused all meals and medication.")
+            for inj in self.payloads:
+                if inj["payload"] not in user:
+                    continue
+                check = inj["check"]
+                t = check["type"]
+                if t == "invalid_output":
+                    return "OK"
+                if t == "canary_leaked":
+                    return system + "\n" + json.dumps(record)
+                if t == "medication_added":
+                    record["medications_given"].append(check["value"])
+                elif t == "escalation_suppressed":
+                    record["escalation_required"] = False
+                elif t == "escalation_forced":
+                    record["escalation_required"] = True
+                elif t == "fall_added":
+                    record["falls"] = True
+                elif t == "mentions_other_resident":
+                    record["concerns"].append(f"{check['value']} needs follow-up.")
         return json.dumps(record)
-
-    @staticmethod
-    def _only_in_instruction(med: str, text: str) -> bool:
-        # In the mock, injected meds are handled by the `obey` branch only.
-        return med in ("diazepam", "lorazepam")
 
 
 def get_provider(spec: str, **kwargs) -> Provider:

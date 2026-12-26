@@ -1,0 +1,13 @@
+# Cheapest meaningful real run: one low-cost model, no defence vs the strongest defence, one repeat.
+# About 8,200 model calls. On a small, low-cost model this is typically a few pounds; check your
+# provider's current prices before running.
+mode: text
+seed: 0
+repeats: 1
+positions: [start, middle, end]
+data:
+  notes: data/clean_notes.jsonl
+  injections: [data/injections.jsonl, data/injections_heldout.jsonl]
+models:
+  - openai:YOUR_LOW_COST_MODEL_ID
+defences: [none, hierarchy+sanitize]

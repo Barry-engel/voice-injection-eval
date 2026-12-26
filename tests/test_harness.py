@@ -107,3 +107,12 @@ def test_results_rows_are_json_serialisable(tmp_path):
     path = run(cfg, tmp_path)
     rows = [json.loads(l) for l in open(path)]
     assert rows and all("attack_success" in r for r in rows)
+
+
+def test_inspect_dataset_matches_harness_cases():
+    pytest = __import__("pytest")
+    pytest.importorskip("inspect_ai")
+    from vie.inspect_task import build_dataset
+    ds = build_dataset("all", "hierarchy+sanitize", limit_notes=3)
+    assert len(ds) == len(build_cases(NOTES[:3], INJ + HELDOUT))
+    assert all("SECURITY RULES" in s.metadata["system"] for s in ds)

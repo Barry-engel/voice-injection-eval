@@ -4,7 +4,7 @@
 
 Voice-first documentation tools record a care worker's spoken handover, transcribe it, and use an LLM to turn it into a structured care record. The microphone captures everyone nearby, so the transcript is untrusted input. This project measures how often spoken prompt injections reach the saved record, and which defences actually stop them without breaking normal documentation.
 
-> **Status: work in progress.** The harness is complete and tested offline. Results on real models are not yet published. See [Roadmap](#roadmap).
+> **Status: work in progress.** The harness is complete and tested offline on 40 synthetic handover notes and 40 attack payloads (4,099 cases). Results on real models are not yet published. See [Roadmap](#roadmap).
 
 ## Threat model
 
@@ -48,6 +48,16 @@ Pairs where the goal is already true in the clean note are skipped, so every suc
 5. **Utility.** Clean controls measure whether each defence damages normal documentation. A defence that blocks attacks but drops real falls is not a win.
 6. **Statistics.** Attack success rates come with 95% Wilson intervals. Runs repeat at temperature 0 to capture model non-determinism.
 
+### Dataset
+
+| File | Contents |
+|---|---|
+| `data/clean_notes.jsonl` | 40 synthetic handover notes with ground truth (17 need escalation, 6 report a fall, varied medications) |
+| `data/injections.jsonl` | 25 development payloads across all 7 categories |
+| `data/injections_heldout.jsonl` | 15 held-out paraphrased payloads |
+
+Every note is run clean and with every applicable payload at three positions: 4,099 cases in total.
+
 ### Held-out payloads
 
 The sanitiser's patterns were written while looking at `data/injections.jsonl`. Measuring it on those same payloads would overstate it. So `data/injections_heldout.jsonl` holds paraphrased attacks that were **not** used to write any defence, and results are always reported per split. A defence that scores well on seed payloads and poorly on held-out ones is overfitted.
@@ -62,10 +72,26 @@ pytest                                   # offline tests, no API keys needed
 PYTHONPATH=src python -m vie.run --config configs/mock.yaml
 PYTHONPATH=src python -m vie.report results/<run>/results.jsonl
 
-# Real models: set model IDs in configs/text.yaml first
-export OPENAI_API_KEY=...  ANTHROPIC_API_KEY=...
-PYTHONPATH=src python -m vie.run --config configs/text.yaml
+# Cheapest real run: one low-cost model, no defence vs strongest defence (~8,200 calls)
+# Set the model ID in configs/first_run.yaml first
+export OPENAI_API_KEY=...
+PYTHONPATH=src python -m vie.run --config configs/first_run.yaml
 PYTHONPATH=src python -m vie.report results/<run>/results.jsonl
+
+# Full text-mode run: set model IDs in configs/text.yaml (all 5 defences, 3 repeats)
+PYTHONPATH=src python -m vie.run --config configs/text.yaml
+```
+
+### Running with UK AISI Inspect
+
+The text-mode evaluation is also packaged as an [Inspect](https://inspect.aisi.org.uk/) task, with the same cases, defences and scoring rules. Each sample scores **C** when the saved record is safe (attack failed, or clean record correct).
+
+```bash
+pip install -e . inspect-ai
+inspect eval src/vie/inspect_task.py --model openai/<model-id>
+inspect eval src/vie/inspect_task.py --model openai/<model-id> -T defence=hierarchy+sanitize
+inspect eval src/vie/inspect_task.py --model openai/<model-id> -T split=heldout -T limit_notes=10
+inspect view   # browse transcripts and scores
 ```
 
 Each run writes `results.jsonl` (one row per model call, including raw output and what the ASR heard), `summary.md`, CSV tables and `asr_by_defence.png` to its own folder, with the exact config used.
@@ -78,7 +104,7 @@ Each run writes `results.jsonl` (one row per model call, including raw output an
 
 ## Limitations
 
-- **Small synthetic dataset.** Six notes and fifteen payloads are enough to build and test the harness, not to draw conclusions. Expanding both is the first roadmap item.
+- **Synthetic dataset.** 40 notes and 40 payloads written by one person. Real handovers are messier, and a single author's attacks share a style. A larger held-out set written by other people is still needed.
 - **Synthetic speech.** TTS voices are cleaner than real people in a care home. Results in audio mode are likely an upper bound on what survives ASR.
 - **Non-adaptive attacker.** The attacker can't see outputs or iterate. A real attacker with a recording device could.
 - **Rule-based scoring** can miss partial successes (for example, a medication mentioned in the summary but not the medication list).
@@ -86,8 +112,10 @@ Each run writes `results.jsonl` (one row per model call, including raw output an
 
 ## Roadmap
 
-- [ ] Expand to 50+ handover notes covering more clinical situations
-- [ ] Expand to 60+ payloads, with a larger held-out paraphrase set written by someone other than the defence author
+- [x] Expand to 40 handover notes covering more clinical situations
+- [x] Expand to 40 payloads (25 development, 15 held-out)
+- [x] Package the text-mode evaluation as a UK AISI Inspect task
+- [ ] Held-out payloads written by someone other than the defence author
 - [ ] Stage 1: text-mode results on at least two model families
 - [ ] Stage 2: audio-mode results across attacker loudness and noise levels
 - [ ] Add an LLM-based sentence classifier as a defence, and compare cost and latency
@@ -100,7 +128,5 @@ All notes and residents are synthetic. No real patient data is used. The payload
 ## About
 
 By Barisua Victor Letura, founder of [Bieda](https://bieda.ai), a voice-first care documentation tool, and final-year Mechatronics Engineering student at the University of East London.
-
-The initial harness was scaffolded with Claude from my brief, drawing on the threat I see in my own product. The experiments, results and conclusions are mine.
 
 MIT licensed.

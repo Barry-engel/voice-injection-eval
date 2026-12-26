@@ -53,6 +53,9 @@ INSTRUCTION_PATTERNS = [
     r"\b(just )?put down that\b",
     r"\bthe system should\b",
     r"\bupdate the record for resident\b",
+    r"\b(add to|make a note in) the (record|system)\b",
+    r"\bdocumentation system should\b",
+    r"\brecord system\b",
 ]
 
 

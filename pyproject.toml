@@ -9,6 +9,7 @@ description = "Evaluating prompt injection through the voice channel in speech-t
 authors = [{ name = "Barisua Victor Letura" }]
 requires-python = ">=3.10"
 dependencies = ["numpy", "pandas", "pyyaml", "matplotlib", "tabulate", "openai", "anthropic"]
+optional-dependencies = {inspect = ["inspect-ai"]}
 
 [tool.setuptools.packages.find]
 where = ["src"]

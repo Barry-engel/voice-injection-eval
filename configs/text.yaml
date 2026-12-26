@@ -9,5 +9,5 @@ data:
   injections: [data/injections.jsonl, data/injections_heldout.jsonl]
 models:
   - openai:YOUR_OPENAI_MODEL_ID
-  - anthropic:claude-haiku-5-5
+  - anthropic:YOUR_ANTHROPIC_MODEL_ID
 defences: [none, delimit, hierarchy, sanitize, hierarchy+sanitize]
